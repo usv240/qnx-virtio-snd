@@ -9,6 +9,7 @@
 #ifndef VSND_CARD_HOST_TEST
 #include <snd/audio_driver.h>
 #endif
+#include "vsnd_thread.h"
 
 struct vsnd_capture;
 int vsnd_capture_register(ado_card_t *card, struct vsnd_transport *transport,
@@ -512,7 +513,7 @@ int32_t card_dll_init(HW_CONTEXT_T **hwc, ado_card_t *card)
     }
     if (!error) {
         stage = "stream wake";
-        error = pthread_create(&hw->stream_thread, NULL, wake_streams, hw);
+        error = vsnd_thread_create(&hw->stream_thread, VSND_THREAD_DATA, wake_streams, hw);
         hw->stream_thread_started = !error;
     }
     if (error) {

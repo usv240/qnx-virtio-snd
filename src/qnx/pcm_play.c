@@ -133,6 +133,7 @@ static int play_request_stop(struct vsnd_stream *stream, uint64_t *deadline,
 #include <time.h>
 #include <unistd.h>
 #include <snd/audio_driver.h>
+#include "vsnd_thread.h"
 
 int vsnd_card_request(HW_CONTEXT_T *hw, const void *request, uint32_t size,
                       void *reply, uint32_t capacity, uint32_t *written);
@@ -726,7 +727,7 @@ int vsnd_play_register(HW_CONTEXT_T *hw, ado_card_t *card, struct vsnd_transport
     play->pcm = ado_pcm_create(card, "Virtio playback", 0, "virtio", &play->config, NULL);
     if (play->pcm) {
         open_counters(play);
-        error = pthread_create(&play->worker, NULL, play_worker, play);
+        error = vsnd_thread_create(&play->worker, VSND_THREAD_DATA, play_worker, play);
         if (!error)
             return 0;
         ado_pcm_destroy(play->pcm);

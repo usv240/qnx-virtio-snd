@@ -9,6 +9,8 @@
 #include <stdatomic.h>
 #include <sys/neutrino.h>
 #include <virtio_drvr.h>
+#include <snd/audio_driver.h>
+#include "vsnd_thread.h"
 #endif
 
 enum { QUEUE_COUNT = VSND_RXQ + 1 };
@@ -395,7 +397,8 @@ int vsnd_irq_attach(struct vsnd_transport *t, vsnd_irq_fn fn, void *ctx)
     if (connection == -1)
         goto end_channel;
     struct sigevent event;
-    SIGEV_PULSE_INIT(&event, connection, SIGEV_PULSE_PRIO_INHERIT, IRQ_PULSE, 0);
+    /* Deliver the interrupt pulse at io-snd's interrupt priority, like the thread that receives it. */
+    SIGEV_PULSE_INIT(&event, connection, vsnd_thread_priority(VSND_THREAD_IRQ), IRQ_PULSE, 0);
     int id = InterruptAttachEvent(intr->vector, &event, _NTO_INTR_FLAGS_NO_UNMASK);
     error = errno;
     if (id == -1)
@@ -407,7 +410,7 @@ int vsnd_irq_attach(struct vsnd_transport *t, vsnd_irq_fn fn, void *ctx)
     t->irq_id = id;
     t->irq_fn = fn;
     t->irq_ctx = ctx;
-    error = pthread_create(&t->irq_thread, NULL, irq_main, &start);
+    error = vsnd_thread_create(&t->irq_thread, VSND_THREAD_IRQ, irq_main, &start);
     if (error) {
         InterruptDetach(id);
         t->irq_id = -1;

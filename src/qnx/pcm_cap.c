@@ -61,6 +61,7 @@ static int capture_reap(struct capture_queue *rx)
 #ifndef VSND_CARD_HOST_TEST
 #include <snd/audio_driver.h>
 #endif
+#include "vsnd_thread.h"
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <time.h>
@@ -486,7 +487,7 @@ int vsnd_capture_register(struct ado_card *card, struct vsnd_transport *transpor
         goto free_records;
     }
     cap->registered_caps = ado_pcm_caps(cap->pcm, ADO_PCM_CHANNEL_CAPTURE);
-    error = pthread_create(&cap->pump, NULL, cap_pump, cap);
+    error = vsnd_thread_create(&cap->pump, VSND_THREAD_DATA, cap_pump, cap);
     if (error)
         goto free_pcm;
     pthread_mutex_lock(&capture_list_lock);
